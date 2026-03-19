@@ -45,14 +45,8 @@ def build_embedding_text(
     choices: dict[str, str],
     category: str,
 ) -> str:
-    return (
-        f"Category: {category}\n"
-        f"Question: {question}\n"
-        f"A. {choices['A']}\n"
-        f"B. {choices['B']}\n"
-        f"C. {choices['C']}\n"
-        f"D. {choices['D']}"
-    )
+    del choices
+    return f"Category: {category}\nQuestion: {question}"
 
 
 def fetch_embeddings(inputs: list[str]) -> list[list[float]]:

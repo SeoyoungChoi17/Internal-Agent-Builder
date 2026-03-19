@@ -24,7 +24,8 @@ from rag import (
 OPENAI_API_URL = "https://api.openai.com/v1/chat/completions"
 type AnswerLiteral = Literal["A", "B", "C", "D"]
 VALID_ANSWERS: frozenset[AnswerLiteral] = frozenset({"A", "B", "C", "D"})
-DEFAULT_TOP_K = 3
+DEFAULT_TOP_K = 1
+DEFAULT_SCORE_THRESHOLD = 0.45
 
 
 class AgentRequest(BaseModel):
@@ -53,6 +54,13 @@ def get_top_k() -> int:
     if raw is None:
         return DEFAULT_TOP_K
     return max(1, int(raw))
+
+
+def get_score_threshold() -> float:
+    raw = os.environ.get("RAG_SCORE_THRESHOLD")
+    if raw is None:
+        return DEFAULT_SCORE_THRESHOLD
+    return float(raw)
 
 
 @lru_cache(maxsize=1)
@@ -85,11 +93,13 @@ def retrieve_examples(query: str) -> list[SearchResult]:
         return []
 
     query_text = query.strip()
-    return search_similar_documents(
+    results = search_similar_documents(
         query=query_text,
         documents=documents,
         top_k=get_top_k(),
     )
+    threshold = get_score_threshold()
+    return [result for result in results if result.score >= threshold]
 
 
 def build_messages(query: str) -> list[dict[str, str]]:
@@ -205,6 +215,7 @@ def rag_status() -> dict[str, object]:
         "index_exists": index_path.exists(),
         "document_count": len(documents),
         "top_k": get_top_k(),
+        "score_threshold": get_score_threshold(),
     }
 
 
